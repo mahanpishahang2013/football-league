@@ -1,6 +1,15 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
+<script>
+/* Keep legacy email callbacks on their original origin so that no authentication
+   credentials are forwarded. All ordinary visits go to the canonical site. */
+(function(){
+  const q=new URLSearchParams(location.search),h=new URLSearchParams(location.hash.slice(1));
+  const isCallback=['access_token','refresh_token','code','token_hash','error','error_code','type'].some(k=>q.has(k)||h.has(k));
+  if(!isCallback) location.replace('https://league-football.github.io/'+(/^#[a-z]+(?:\/[^?#]*)?$/i.test(location.hash)?location.hash:'#admin'));
+})();
+</script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>لیگ فوتبال مدرسه | نسخه فوتبالی</title>
@@ -777,7 +786,7 @@ function renderAdmin(){
  if(preview){box.innerHTML='<button id="previewToggle" class="soft-btn">'+(admin?'خروج از حالت آزمایشی':'فعال کردن ویرایش آزمایشی')+'</button>';$('#previewToggle').onclick=()=>{admin=!admin;renderAdmin()};}
  else if(online&&passwordSetup&&session){
  box.innerHTML=passwordForm('تعیین رمز حساب')+'<button id="cancelSetup" class="soft-btn">خروج و دریافت لینک جدید</button>';
- $('#newPasswordForm').onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));if(!goodPassword(v.password)||v.password!==v.confirm){message('رمز باید حداقل ۱۲ نویسه باشد و تکرار آن یکسان باشد.');return}try{const res=await client.auth.updateUser({password:v.password});if(res.error)throw res.error;await client.auth.signOut({scope:'global'});session=null;passwordSetup=false;admin=false;await fetchState();renderAll();renderAdmin();message('رمز ذخیره شد. اکنون با ایمیل و رمز جدید وارد شوید.')}catch(err){message('ذخیره رمز انجام نشد؛ لینک تازه دریافت کنید.')}};
+ $('#newPasswordForm').onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));if(!goodPassword(v.password)||v.password!==v.confirm){message('رمز باید حداقل ۱۲ نویسه باشد و تکرار آن یکسان باشد.');return}try{const res=await client.auth.updateUser({password:v.password});if(res.error)throw res.error;await client.auth.signOut({scope:'global'});session=null;passwordSetup=false;admin=false;await fetchState();renderAll();renderAdmin();location.replace('https://league-football.github.io/#admin')}catch(err){message('ذخیره رمز انجام نشد؛ لینک تازه دریافت کنید.')}};
  $('#cancelSetup').onclick=async()=>{await client.auth.signOut();session=null;passwordSetup=false;admin=false;await fetchState();renderAll();renderAdmin()};
  }else if(online&&!admin){
  box.innerHTML=adminAuthForm();
@@ -791,7 +800,7 @@ function renderAdmin(){
  if(admin&&!passwordSetup)renderEditor();
  if(authNotice){message(authNotice);authNotice=''}
 }
-async function login(email,password){if(!emailOK(email))throw Error('ایمیل معتبر وارد کنید.');const res=await client.auth.signInWithPassword({email:email.trim(),password});if(res.error)throw Error('ایمیل یا رمز اشتباه است.');if(res.data.user?.app_metadata?.league_admin!==true){await client.auth.signOut();throw Error('این حساب هنوز مجوز مدیریت ندارد.')}session=res.data.session;admin=true;await fetchState();renderAll();renderAdmin();message('ورود مدیر موفق بود.');}
+async function login(email,password){if(!emailOK(email))throw Error('ایمیل معتبر وارد کنید.');const res=await client.auth.signInWithPassword({email:email.trim(),password});if(res.error)throw Error('ایمیل یا رمز اشتباه است.');if(res.data.user?.app_metadata?.league_admin!==true){await client.auth.signOut({scope:'local'});location.replace('https://league-football.github.io/#admin');return;}session=res.data.session;admin=true;await fetchState();renderAll();renderAdmin();message('ورود مدیر موفق بود.');}
 const collections=[['news','اخبار و گزارش روزانه',[['date','تاریخ'],['title','عنوان'],['text','متن','textarea']]],['draws','قرعه‌کشی جدید',[['date','تاریخ'],['title','عنوان'],['text','برنامه','textarea']]],['support','مسئولان پشتیبانی',[['title','عنوان'],['icon','نماد'],['hours','ساعات','textarea'],['phone','شماره'],['whatsapp','لینک واتساپ'],['telegram','لینک تلگرام'],['call','لینک تماس']]],['channels','کانال‌ها',[['platform','پیام‌رسان'],['title','عنوان'],['url','لینک']]],['league.resultsHistory','نتایج مسابقات',[['date','تاریخ'],['summary','خلاصه'],['results','نتایج (هر سطر یک نتیجه)','array']]],['league.schedule8Azar','برنامه ثبت‌شده',[['break','زنگ'],['fixture','بازی (با عبارت مقابل)'],['type','نوع'],['pre','توضیحات']]],['league.latestTransfers','نقل‌وانتقالات جدید',[['title','عنوان'],['text','شرح','textarea']]],['league.transferHistory','تاریخچه انتقال',[['title','عنوان'],['text','شرح','textarea']]],['league.loans','قرضی‌ها',[['player','بازیکن'],['owner','مالک'],['host','میزبان'],['term','مدت'],['state','وضعیت']]],['league.statuses','وضعیت‌ها',[['title','عنوان'],['text','شرح','textarea']]],['league.captains','کاپیتان‌ها',[['team','تیم'],['name','نام'],['note','توضیح']]]];
 function access(o,path){return path.split('.').reduce((v,k)=>v?.[k],o)}
 function assign(o,path,v){const keys=path.split('.');const k=keys.pop();keys.reduce((a,x)=>a[x],o)[k]=v}
